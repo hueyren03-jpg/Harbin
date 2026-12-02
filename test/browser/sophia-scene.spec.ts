@@ -1,0 +1,130 @@
+import {devices,expect,test,type Page} from '@playwright/test';
+
+const mini='进入索菲亚教堂';
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=','base64');
+const files=(n:number)=>Array.from({length:n},(_,i)=>({name:'checkin-'+i+'.png',mimeType:'image/png',buffer:png}));
+
+async function openScene(page:Page){
+ await page.goto('/place/sophia?atlas=offline&day=12.04');
+ await expect(page.getByRole('dialog',{name:'索菲亚教堂',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:mini,exact:true}).click();
+ return page.getByRole('dialog',{name:'索菲亚教堂',exact:true});
+}
+
+test('Sophia is a two-tap map entry and uses both authentic GLBs with an aerial orbit',async({page})=>{
+ await page.goto('/?atlas=offline');
+ await page.getByRole('button',{name:'显示行程面板'}).click();
+ await page.getByRole('button',{name:'跳至 12.04',exact:true}).click();
+ await page.getByRole('button',{name:'查看：索菲亚教堂',exact:true}).click({force:true});
+ await expect(page.getByRole('dialog',{name:'索菲亚教堂',exact:true})).toHaveCount(0);
+ const trigger=page.getByRole('button',{name:mini,exact:true});
+ await expect(page.locator('.map-model-entry')).toHaveText('进入');
+ const url=page.url();
+ const outer=page.waitForResponse(r=>r.url().endsWith('/harbin-saint-sophia-final.glb'));
+ await trigger.click();
+ expect((await outer).ok()).toBe(true);
+ const scene=page.getByRole('dialog',{name:'索菲亚教堂',exact:true});
+ const view=scene.locator('[data-viewer-model]');
+ await expect(view).toHaveAttribute('data-viewer-model','ready',{timeout:20_000});
+ await expect(scene.locator('canvas')).toHaveAttribute('data-camera','aerial');
+ expect(Number(await scene.locator('canvas').getAttribute('data-altitude'))).toBeGreaterThan(30);
+ await expect(scene.locator('canvas')).toHaveAttribute('data-snow','true');
+ await expect(scene.locator('.scene-road-arrow:visible')).toHaveCount(2);
+ const pin=await scene.getByRole('button',{name:'打卡照片',exact:true}).boundingBox();
+ const arrows=await scene.getByRole('button',{name:'前进',exact:true}).boundingBox();
+ expect(pin&&arrows&&pin.y<arrows.y).toBe(true);
+ const canvas=scene.locator('canvas');
+ const angle=await canvas.getAttribute('data-heading');
+ const box=await canvas.boundingBox();
+ if(!box)throw new Error('No canvas bounds');
+ await page.mouse.move(box.x+box.width*.52,box.y+box.height*.32);
+ await page.mouse.down();await page.mouse.move(box.x+box.width*.66,box.y+box.height*.35,{steps:4});await page.mouse.up();
+ await expect(canvas).not.toHaveAttribute('data-heading',angle??'');
+ const radius=()=>canvas.getAttribute('data-distance').then(Number);
+ const before=await radius();
+ await page.mouse.wheel(0,-120);
+ await expect.poll(radius).toBeLessThan(before);
+ const closer=await radius();
+ await page.mouse.wheel(0,120);
+ await expect.poll(radius).toBeGreaterThan(closer);
+ const position=await canvas.getAttribute('data-position');
+ await scene.getByRole('button',{name:'前进',exact:true}).click();
+ await expect(canvas).toHaveAttribute('data-position','6.20');
+ await scene.getByRole('button',{name:'后退',exact:true}).click();
+ await expect(canvas).toHaveAttribute('data-position',position??'0.00');
+ await scene.getByRole('button',{name:'重置视角',exact:true}).click();
+ const inner=page.waitForResponse(r=>r.url().endsWith('/harbin-sophia-open-roof.glb'));
+ await scene.getByRole('button',{name:'教堂正门',exact:true}).click();
+ expect((await inner).ok()).toBe(true);
+ await expect(view).toHaveAttribute('data-viewer-model','ready',{timeout:20_000});
+ await expect(scene.getByRole('heading',{name:'教堂室内',exact:true})).toBeVisible();
+ await expect(scene.locator('canvas')).toHaveAttribute('data-snow','false');
+ await scene.getByRole('button',{name:'返回外景',exact:true}).click();
+ await expect(scene.getByRole('heading',{name:'教堂外景',exact:true})).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(scene).toHaveCount(0);
+ await expect(trigger).toBeFocused();
+ await expect(page).toHaveURL(url);
+ await trigger.click();
+ await expect(scene).toBeVisible();
+ await page.goBack();
+ await expect(scene).toHaveCount(0);
+ await expect(page).toHaveURL(url);
+});
+
+test('Android-size browser can append more than ten photos, distinguish indoor and outdoor, and reload',async({browser,baseURL})=>{
+ const context=await browser.newContext({...devices['Pixel 5'],viewport:{width:360,height:780},baseURL});
+ try{
+  const page=await context.newPage();
+  const scene=await openScene(page);
+  await expect(scene.locator('[data-viewer-model]')).toHaveAttribute('data-viewer-model','ready',{timeout:20_000});
+  await expect(scene.locator('input[type=file]')).toHaveCount(0);
+  const canvas=scene.locator('canvas'),radius=()=>canvas.getAttribute('data-distance').then(Number);
+  const before=await radius();
+  const cdp=await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:140,y:390,id:1},{x:220,y:390,id:2}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:105,y:390,id:1},{x:255,y:390,id:2}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect.poll(radius).toBeLessThan(before);
+  await scene.getByRole('button',{name:'重置视角',exact:true}).tap();
+  const outside=scene.getByRole('button',{name:'打卡照片',exact:true});
+  await outside.tap();
+  const album=scene.getByRole('region',{name:'地点相册'});
+  await expect(album.getByRole('heading',{name:'外景打卡照'})).toBeVisible();
+  await album.locator('input').setInputFiles(files(12));
+  await expect(album.getByRole('status')).toHaveText('已在此浏览器保存 12 张照片。');
+  await album.locator('input').setInputFiles(files(1));
+  await expect(album.getByText('已打卡 · 13 张照片')).toBeVisible();
+  await scene.getByRole('button',{name:'关闭相册',exact:true}).tap();
+  await scene.getByRole('button',{name:'进入教堂',exact:true}).tap();
+  await expect(scene.getByRole('heading',{name:'教堂室内',exact:true})).toBeVisible();
+  await expect(scene.locator('[data-viewer-model]')).toHaveAttribute('data-viewer-model','ready',{timeout:20_000});
+  await scene.getByRole('button',{name:'打卡照片',exact:true}).tap();
+  await expect(album.getByText('还未打卡')).toBeVisible();
+  await album.locator('input').setInputFiles(files(1));
+  await expect(album.getByText('已打卡 · 1 张照片')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button',{name:mini,exact:true}).tap();
+  await expect(scene.locator('[data-viewer-model]')).toHaveAttribute('data-viewer-model','ready',{timeout:20_000});
+  await outside.tap();
+  await expect(album.getByText('已打卡 · 13 张照片')).toBeVisible();
+  await scene.getByRole('button',{name:'关闭相册',exact:true}).tap();
+  await scene.getByRole('button',{name:'进入教堂',exact:true}).tap();
+  await expect(scene.locator('[data-viewer-model]')).toHaveAttribute('data-viewer-model','ready',{timeout:20_000});
+  await scene.getByRole('button',{name:'打卡照片',exact:true}).tap();
+  await expect(album.getByText('已打卡 · 1 张照片')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+ }finally{await context.close();}
+});
+
+test('model load failure leaves check-in and the indoor switch available',async({page})=>{
+ await page.route('**/models/sophia/*.glb',r=>r.fulfill({status:503,body:'unavailable'}));
+ const scene=await openScene(page);
+ await expect(scene.locator('[data-viewer-model]')).toHaveAttribute('data-viewer-model','fallback');
+ await expect(scene.getByText('暂时打不开，请重试',{exact:true})).toBeVisible();
+ await scene.getByRole('button',{name:'打卡照片',exact:true}).click();
+ await expect(scene.getByRole('region',{name:'地点相册'})).toBeVisible();
+ await scene.getByRole('button',{name:'关闭相册',exact:true}).click();
+ await scene.getByRole('button',{name:'进入教堂',exact:true}).click();
+ await expect(scene.getByRole('heading',{name:'教堂室内',exact:true})).toBeVisible();
+});

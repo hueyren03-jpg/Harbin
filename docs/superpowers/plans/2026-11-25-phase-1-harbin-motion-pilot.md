@@ -1,0 +1,18 @@
+# Phase 1 motion pilot — 12/04 哈尔滨
+
+**Confirmed:** light map first; existing night theme stays available. Only test the existing 东北虎林园 → 索菲亚教堂 → 中央大街 segment. The camera, route and character lead; homepage text and default panel state do not change. No black journal page, new 3D models, upload, fireworks, or video-export features.
+
+**Reference frames:** video A 16.10–18.42 s (push down to landmark and reveal), 19.25–22.50 s (pull out and carry route to next place); video B 210.90–212.70 s (cyan light pulse and recognizable traveller). Use existing map imagery and geography; carry the reference's visual sequence, not its source video or artwork.
+
+**Motion thesis:** The viewer should read who moves, where they go, when the shot changes, and when they arrive without relying on interface text. The road itself blooms just after the traveller passes, then stays lit. Nothing lights up ahead of the traveller; no base track, flat fill, or moving light head. The arrival push/orbit and the existing place label lift remain. Focus blur is bounded to the cut and disabled in reduced motion and lightweight mode. Motion is deterministic in playback, pause and scrub.
+
+- [x] Pure timing/camera tests: identify the original four shots, preserve camera match at shot boundaries, keep effects bounded and provide reduced motion. Add `src/motion/harbin-pilot.ts`, no global route/schedule changes.
+- [x] Opt-in playback `?demo=phase1`: light/night switching still works; one replay control, playback pauses and stops after Central Street. Render the route's afterglow, illustrated travel assets, pauses, cue labels and arrival response only during these shots.
+- [x] Compare sampled frames and a real-browser recording to the references; test desktop and Android-size controls, including reduced motion.
+- [x] User accepted the pilot's road-light effect and approved applying it throughout the guide on 2026-11-26. See [[trip-map/docs/superpowers/plans/2026-11-26-phase-1-full-tour.md|full-tour rollout]]. Physical Android performance remains open.
+
+Verified on 2026-11-25: 21 unit tests, 23 browser tests and production build passed. Normal light, night, reduced motion and Android-sized fallback captures were visually reviewed. The installed Impeccable motion capture only sampled the start of this timeline-driven animation, so the rest was reviewed with sampled Chrome frames and playback recording, not by claiming a continuous FPS measurement. The pilot clock was also verified with delayed animation frames; it no longer stretches the timeline under slow frame delivery. No real-device frame-rate claim.
+
+2026-11-26 revision: the muted track with a flat blue fill was tried after the chase effect and rejected as progress-bar-like. Camera heading now uses a road window instead of the current line segment, removing the `+180°/-180°` step without changing the actual route geometry. Applies to the pilot and the regular driving camera; the largest sample driving angle step at 60 Hz fell from 56° to 0.78°.
+
+2026-11-26 follow-up: the car and walker now leave a road light that grows over roughly 0.35 s after passage, continues settling across arrival, and stays lit until the pilot ends. Hide unrelated itinerary lines during the cinematic shots so they cannot read as a track ahead; ordinary itinerary views are unchanged. Verified: 22 unit tests, 23 browser tests and a production build. Checked current night and phone-sized samples; refreshed and decoded the 1088×612 [[trip-map/docs/preview/phase1-harbin-pilot.webm|Chrome recording]]. This file documents the sample; ordinary playback was subsequently expanded in the full-tour rollout above.

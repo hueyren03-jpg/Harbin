@@ -1,0 +1,33 @@
+.place-sheet{display:flex;flex-direction:column;flex:none;min-width:0;max-height:min(55%,365px);background:var(--paper);border-top:1px solid #cfd9cb;box-shadow:0 -10px 26px #1c35390c}
+.place-sheet-head{position:relative;flex:none;padding:15px 50px 12px 17px;background:#eef0e6}
+.place-eyebrow{display:flex;align-items:center;gap:6px;color:#46695d;font-size:11px;font-weight:700}
+.place-eyebrow span{height:3px;width:3px;border-radius:50%;background:#749288}
+.place-sheet-head h3{width:fit-content;max-width:100%;margin-top:6px;font-size:clamp(18px,2.15vw,24px);line-height:1.24;overflow-wrap:anywhere}
+.place-sheet-head h3:focus-visible{outline:1px solid #637e72;outline-offset:3px;border-radius:2px}
+.place-close.icon-button{position:absolute;right:8px;top:8px;margin:0;width:40px;height:40px;display:grid;place-items:center}
+.place-sheet-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding:13px 17px;display:grid;gap:10px;font-size:13px;line-height:1.5}
+.place-note{color:var(--body)}
+.place-dates{display:flex;flex-wrap:wrap;align-items:center;gap:5px;color:#43685c}
+.place-dates button{font:700 11px var(--mono);height:33px;border:1px solid #c8d5c7;border-radius:7px;background:#f2f4eb;padding:0 8px}
+.place-dates button:hover{background:#e6eee3}
+.place-dates button[aria-current]{background:#315e54;border-color:#315e54;color:#fff}
+.place-travel{display:grid;gap:3px;border-left:2px solid #86a79a;padding-left:8px;color:var(--body)}
+.place-travel strong{font-size:12px;color:var(--ink)}
+.place-travel small{font-size:11px;color:#4f6660}
+.place-sheet .place-source{margin:0;width:fit-content}
+.place-sheet-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none;padding:10px 17px;color:#4f6660;border-top:1px solid #e2e6d9}
+.place-sheet .place-link-btn{width:auto;padding:0 10px;height:36px;min-height:36px}
+.place-link-fallback{display:grid;gap:5px;width:100%;min-width:0;font-size:11px}
+.place-link-fallback input{min-width:0;width:100%;height:32px;padding:5px 7px;border:1px solid #bacbc0;border-radius:5px;background:#f2f4eb;color:var(--ink);font:11px var(--mono)}
+.place-route-notice{margin-top:12px;padding:9px 12px;background:#f7f0dc;border-radius:7px;color:#614c27;font-size:13px}
+@media(max-width:820px){
+ .place-sheet{position:fixed;z-index:30;inset:auto 0 0;max-height:57dvh;border-radius:17px 17px 0 0;overflow:hidden;box-shadow:0 -7px 32px #1c353935}
+ .place-sheet-head{padding:12px 53px 9px 16px}
+ .place-sheet-body{padding:11px 16px}
+ .place-sheet-foot{padding:7px 16px max(8px,env(safe-area-inset-bottom))}
+ .place-close.icon-button{width:44px;height:44px}
+ .place-sheet .place-link-btn{height:44px;min-height:44px}
+ .place-dates button{height:39px}
+ .shell:has(.place-sheet){padding-bottom:min(270px,42dvh)}
+ .shell:has(.place-sheet) .itinerary button{scroll-margin-bottom:57dvh}
+}
